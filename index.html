@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HydroSphere Lab 2.0 — Edible Water Pod Simulator Deluxe</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: radial-gradient(circle at top left, #00111c, #00293f, #00384d);
+    color: #e8f9ff;
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  header {
+    text-align: center;
+    padding: 40px 15px;
+    background: linear-gradient(90deg, #00c3ff, #006aa7);
+    color: white;
+    box-shadow: 0 4px 25px rgba(0,0,0,0.4);
+  }
+
+  header h1 {
+    font-size: 2.8em;
+    margin-bottom: 0;
+  }
+
+  header p {
+    margin-top: 5px;
+    font-size: 1.1em;
+    opacity: 0.9;
+  }
+
+  .container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 30px;
+    gap: 30px;
+  }
+
+  .panel {
+    background: rgba(255,255,255,0.07);
+    border-radius: 15px;
+    box-shadow: 0 0 25px rgba(0,255,255,0.15);
+    padding: 25px;
+    flex: 1 1 420px;
+    backdrop-filter: blur(10px);
+    transition: transform 0.3s ease;
+  }
+
+  .panel:hover { transform: translateY(-5px); }
+
+  .panel h2 {
+    text-align: center;
+    color: #00e5ff;
+    text-shadow: 0 0 10px #00e5ff;
+    margin-bottom: 10px;
+  }
+
+  label {
+    display: block;
+    margin-top: 15px;
+    font-weight: 600;
+    color: #a8ffff;
+  }
+
+  input[type=range] {
+    width: 100%;
+    margin: 5px 0 10px;
+    accent-color: #00e5ff;
+  }
+
+  .value {
+    float: right;
+    font-weight: bold;
+    color: #00e5ff;
+  }
+
+  button {
+    display: block;
+    width: 100%;
+    margin-top: 25px;
+    padding: 14px;
+    font-size: 1.1em;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: linear-gradient(90deg, #00c6ff, #0072ff);
+    color: white;
+    box-shadow: 0 0 15px rgba(0,255,255,0.3);
+    transition: 0.3s;
+  }
+
+  button:hover {
+    background: linear-gradient(90deg, #00eaff, #00c6ff);
+    box-shadow: 0 0 25px rgba(0,255,255,0.6);
+  }
+
+  .pod-visual {
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    margin: 20px auto;
+    background: radial-gradient(circle at 35% 35%, #aeefff, #0077aa);
+    box-shadow: 0 0 50px rgba(0,255,255,0.5);
+    transition: all 0.7s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pod-visual::after {
+    content: '';
+    position: absolute;
+    top: 12%;
+    left: 12%;
+    width: 76%;
+    height: 76%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.5), transparent);
+    filter: blur(10px);
+  }
+
+  .pod-visual.animate {
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); box-shadow: 0 0 25px rgba(0,255,255,0.3);}
+    50% { transform: scale(1.05); box-shadow: 0 0 50px rgba(0,255,255,0.6);}
+    100% { transform: scale(1); box-shadow: 0 0 25px rgba(0,255,255,0.3);}
+  }
+
+  canvas {
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    margin-top: 20px;
+    padding: 10px;
+  }
+
+  .metrics {
+    text-align: center;
+    margin-top: 15px;
+  }
+
+  .metrics p {
+    margin: 8px 0;
+    font-size: 1.1em;
+  }
+
+  #statusBox {
+    background: rgba(0,255,255,0.08);
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 15px;
+    font-family: monospace;
+    color: #a8ffff;
+    max-height: 100px;
+    overflow-y: auto;
+  }
+
+  footer {
+    text-align: center;
+    padding: 15px;
+    background: linear-gradient(90deg, #00b4db, #0083b0);
+    color: white;
+    font-size: 0.9em;
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <h1>HydroSphere Lab 2.0</h1>
+  <p>Next-Gen Chemistry Simulation — Edible Water Pod Reactor</p>
+</header>
+
+<div class="container">
+  <div class="panel">
+    <h2>Control Panel</h2>
+
+    <label>Sodium Alginate Concentration (%) <span class="value" id="algVal">2.0</span></label>
+    <input type="range" id="alg" min="1" max="10" step="0.1" value="2">
+
+    <label>Calcium Lactate Concentration (%) <span class="value" id="calVal">2.0</span></label>
+    <input type="range" id="cal" min="1" max="10" step="0.1" value="2">
+
+    <label>pH Level <span class="value" id="phVal">7.0</span></label>
+    <input type="range" id="ph" min="3" max="10" step="0.1" value="7">
+
+    <label>Temperature (°C) <span class="value" id="tempVal">25</span></label>
+    <input type="range" id="temp" min="10" max="60" step="1" value="25">
+
+    <label>Reaction Time (s) <span class="value" id="timeVal">30</span></label>
+    <input type="range" id="time" min="5" max="60" step="1" value="30">
+
+    <button id="simulate">Run Simulation</button>
+  </div>
+
+  <div class="panel">
+    <h2>Results Dashboard</h2>
+    <div class="pod-visual" id="podVisual"></div>
+
+    <div class="metrics">
+      <p><strong>Membrane Strength:</strong> <span id="strength">0</span> / 100</p>
+      <p><strong>Gelation Rate:</strong> <span id="gel">0</span> / 100</p>
+      <p><strong>Biodegradability:</strong> <span id="bio">0</span> / 100</p>
+      <p><strong>Temperature Stability:</strong> <span id="stab">0</span> / 100</p>
+    </div>
+
+    <canvas id="chart" width="350" height="300"></canvas>
+    <div id="statusBox">[System ready... awaiting experiment input]</div>
+  </div>
+</div>
+
+<footer>© 2025 HydroSphere Lab 2.0 | Sustainable Chemistry for the Future</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const sliders = ['alg','cal','ph','temp','time'];
+  sliders.forEach(id => {
+    const el = document.getElementById(id);
+    const valEl = document.getElementById(id+'Val');
+    el.addEventListener('input', () => valEl.textContent = el.value);
+  });
+
+  const ctx = document.getElementById('chart').getContext('2d');
+  const chart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: ['Membrane Strength', 'Gelation Rate', 'Biodegradability', 'Temp Stability'],
+      datasets: [{
+        label: 'Pod Performance',
+        data: [0,0,0,0],
+        borderColor: '#00e5ff',
+        backgroundColor: 'rgba(0,229,255,0.2)',
+        pointBackgroundColor: '#00e5ff',
+        pointBorderColor: '#fff'
+      }]
+    },
+    options: {
+      scales: {
+        r: {
+          angleLines: { color: 'rgba(255,255,255,0.2)' },
+          grid: { color: 'rgba(255,255,255,0.1)' },
+          pointLabels: { color: '#fff' },
+          suggestedMin: 0,
+          suggestedMax: 100
+        }
+      },
+      plugins: {
+        legend: { labels: { color: '#fff' } }
+      }
+    }
+  });
+
+  const simulate = document.getElementById('simulate');
+  const podVisual = document.getElementById('podVisual');
+  const statusBox = document.getElementById('statusBox');
+
+  simulate.addEventListener('click', () => {
+    const alg = parseFloat(document.getElementById('alg').value);
+    const cal = parseFloat(document.getElementById('cal').value);
+    const ph = parseFloat(document.getElementById('ph').value);
+    const temp = parseFloat(document.getElementById('temp').value);
+    const time = parseFloat(document.getElementById('time').value);
+
+    // Simple chemistry-inspired simulation model
+    const strengthVal = Math.max(0, Math.min(100, (alg * cal * 1.4) - Math.abs(ph - 7) * 3 + time * 0.2));
+    const gelVal = Math.max(0, Math.min(100, (alg + cal) * 5 - Math.abs(temp - 25) * 1.2 + time * 0.5));
+    const bioVal = Math.max(0, Math.min(100, 100 - (alg + cal) * 2.5 + Math.abs(ph - 7) * 3 - time * 0.3));
+    const stabVal = Math.max(0, Math.min(100, 100 - Math.abs(temp - 25) * 2));
+
+    // Update text
+    document.getElementById('strength').textContent = strengthVal.toFixed(1);
+    document.getElementById('gel').textContent = gelVal.toFixed(1);
+    document.getElementById('bio').textContent = bioVal.toFixed(1);
+    document.getElementById('stab').textContent = stabVal.toFixed(1);
+
+    // Animate pod
+    podVisual.classList.remove('animate');
+    void podVisual.offsetWidth;
+    podVisual.classList.add('animate');
+    podVisual.style.transform = `scale(${1 + strengthVal/200})`;
+    podVisual.style.background = `radial-gradient(circle at 35% 35%, hsl(${bioVal}, 80%, 70%), hsl(${strengthVal}, 90%, 35%))`;
+    podVisual.style.boxShadow = `0 0 40px hsl(${gelVal}, 90%, 60%)`;
+
+    // Update chart
+    chart.data.datasets[0].data = [strengthVal, gelVal, bioVal, stabVal];
+    chart.update();
+
+    // Update status log
+    const msg = generateStatusMessage(strengthVal, gelVal, bioVal, stabVal);
+    statusBox.innerHTML += `<br>> ${msg}`;
+    statusBox.scrollTop = statusBox.scrollHeight;
+  });
+
+  function generateStatusMessage(s,g,b,t){
+    const good = s>70 && g>70;
+    const msgList = [
+      "Gel network forming...",
+      "Crosslinking initiated...",
+      "Surface tension stabilizing...",
+      "Membrane structure optimizing...",
+      "Pod integrity check complete.",
+      "Reaction equilibrium reached."
+    ];
+    const randomMsg = msgList[Math.floor(Math.random()*msgList.length)];
+    if(good && b>50) return randomMsg + " ✅ Pod formed successfully!";
+    if(s<30) return "⚠️ Weak membrane detected. Increase alginate or calcium.";
+    if(b<40) return "♻️ Biodegradability low — try lowering concentrations.";
+    if(t<40) return "🌡 Stable under moderate temperature.";
+    return randomMsg;
+  }
+});
+</script>
+</body>
+</html>
